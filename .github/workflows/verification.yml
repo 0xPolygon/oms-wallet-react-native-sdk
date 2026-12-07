@@ -106,7 +106,7 @@ jobs:
           xcode-version: ${{ env.XCODE_VERSION }}
       - name: Setup Ruby
         if: matrix.platform == 'ios'
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           ruby-version: 3.4.9
       - name: Install locally packed SDK
@@ -238,7 +238,7 @@ jobs:
           xcode-version: ${{ env.XCODE_VERSION }}
       - name: Setup Ruby
         if: env.turbo_cache_hit != '1'
-        uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94 # v1
+        uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
         with:
           ruby-version: 3.4.9
       - name: Install CocoaPods dependencies
