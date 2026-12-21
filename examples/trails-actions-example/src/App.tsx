@@ -125,7 +125,7 @@ type DemoButtonProps = {
 };
 
 const DEMO_PUBLISHABLE_KEY =
-  'pk_dev_sdbx_01kqa06hyyetj_01kv5ceg4xefattzmm9fyx04ev';
+  'pk_dev_sdbx_01m5a72g1hpk1_01mach465qe82t9zsdnbe5d7vx';
 const DEMO_OIDC_REDIRECT_URI = 'omsclientrndemo://auth/callback';
 
 const TRAILS_API_URL = 'https://trails-api.sequence.app';

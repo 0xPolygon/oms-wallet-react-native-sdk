@@ -44,7 +44,7 @@ import {
 WebBrowser.maybeCompleteAuthSession();
 
 const DEMO_PUBLISHABLE_KEY =
-  'pk_dev_sdbx_01kqa06hyyetj_01kv5ceg4xefattzmm9fyx04ev';
+  'pk_dev_sdbx_01m5a72g1hpk1_01mach465qe82t9zsdnbe5d7vx';
 const DEMO_OIDC_REDIRECT_URI = 'omsclientrndemo://auth/callback';
 
 const DEFAULT_TRANSACTION_TO = '0xE5E8B483FfC05967FcFed58cc98D053265af6D99';
