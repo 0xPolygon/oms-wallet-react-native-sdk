@@ -50,7 +50,7 @@ import {
 import GoogleIdTokenAuth from '../specs/NativeGoogleIdTokenAuth';
 
 const DEMO_PUBLISHABLE_KEY =
-  'pk_dev_sdbx_01kqa06hyyetj_01kv5ceg4xefattzmm9fyx04ev';
+  'pk_dev_sdbx_01m5a72g1hpk1_01mach465qe82t9zsdnbe5d7vx';
 const DEMO_OIDC_REDIRECT_URI = 'omsclientrndemo://auth/callback';
 const DEMO_GOOGLE_ISSUER = 'https://accounts.google.com';
 const DEMO_GOOGLE_WEB_CLIENT_ID =
