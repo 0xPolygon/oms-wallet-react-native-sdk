@@ -1,206 +1,77 @@
 # AGENTS.md
 
-Single source of truth for agents working in this repo. `CLAUDE.md` imports this file via
-`@AGENTS.md`, so Claude Code, Codex, and any other agent that reads `AGENTS.md` share the same
-instructions.
+Instructions for coding agents. `CLAUDE.md` imports this file. It holds only what applies across the repo: rules about
+one feature belong beside its code, as a comment or a test.
 
----
+`@polygonlabs/oms-wallet-react-native` is a Turbo Module that bridges the OMS Wallet Swift and Kotlin SDKs to React
+Native and Expo. Wallet logic belongs in those SDKs; this repo maps types, errors and lifecycle. It handles
+credentials and money movement, so ask before making a public API, security or release trade-off that the request does
+not settle. Otherwise state the assumption and carry on.
 
-## Behavioral Guidelines
+## Where things are
 
-Behavioral guidelines to reduce common LLM coding mistakes. (Adapted from Andrej Karpathy's
-[CLAUDE.md](https://github.com/multica-ai/andrej-karpathy-skills/blob/main/CLAUDE.md).)
+| Path | What |
+|---|---|
+| `src/index.tsx` | Public API. The Turbo Module spec and client are beside it |
+| `ios/`, `android/` | Native modules. A bridge change usually needs `src/`, `ios/` and `android/` together |
+| `lib/` | Build output, gitignored |
+| `examples/sdk-example/`, `examples/trails-actions-example/` | React Native CLI apps, in the Yarn workspace |
+| `examples/expo-example/` | Current Expo app. **Not in the workspace**; uses npm |
+| `compatibility-tests/expo-min/` | Build-only app on the oldest supported Expo. **Not in the workspace**; uses npm |
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+## Commands
 
-### 1. Think Before Coding
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them — don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+| Task | Command |
+|---|---|
+| Quick check | `yarn lint && yarn typecheck` |
+| Unit tests (builds `lib/` first) | `yarn test` |
+| Full JS check before handing off | `yarn verify` |
+| Regenerate `API.md` | `yarn generate:api` |
+| Rebuild a stale `lib/` | `yarn clean && yarn prepare` |
+| Set up and run the Expo example | `yarn expo-example:install`, then `yarn expo-example` |
 
-### 2. Simplicity First
-**Minimum code that solves the problem. Nothing speculative.**
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- If you write 200 lines and it could be 50, rewrite it.
+- Tests run against built `lib/`, not `src/`. Rebuild before trusting a direct `node --test`.
+- CI also runs `yarn check:package` and typechecks the Expo example; [TESTING.md](TESTING.md) has the commands.
+- A new option usually needs support in the pinned Swift and Kotlin SDKs. Check those versions before exposing it.
+- JS checks don't compile native code. For `ios/`, `android/` or podspec changes, build a native example (see
+  [TESTING.md](TESTING.md)) or say that only CI will cover it.
+- Never run `yarn` inside `examples/expo-example` or `compatibility-tests/expo-min`. Use the root scripts.
+- If a Turbo build looks wrongly cached, pass `--force`.
 
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+## Rules
 
-### 3. Surgical Changes
-**Touch only what you must. Clean up only your own mess.**
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- Remove imports/variables YOUR changes made unused; leave pre-existing dead code unless asked.
+- **Generated files.** Never hand-edit `API.md` or `lib/`. After changing public exports or their doc comments, run
+  `yarn generate:api`; CI fails if it is stale. If you can't run it, leave `API.md`
+  unchanged and say so.
+- **Native SDK versions** are exact pins: Swift in `OmsWalletReactNativeSdk.podspec`, Kotlin in
+  `android/build.gradle`. They are independent of each other and of the npm version. Change only the one that moves.
+- **Unit tests** mock `NativeOmsWalletReactNativeSdk` at the module boundary. New exported functions and bug fixes need
+  a test.
+- **Dependencies.** Yarn refuses registry releases under 24 hours old (first-party scopes are exempt), third-party install scripts and Git
+  dependencies. Don't work around it; an exception needs the user's approval.
+- **Publishing** is CI-only ([PUBLISHING.md](PUBLISHING.md)). Never version, stage or publish locally.
 
-The test: every changed line should trace directly to the request.
+## Supported versions
 
-### 4. Goal-Driven Execution
-**Define success criteria. Loop until verified.**
-- "Add validation" → "Write tests for invalid inputs, then make them pass."
-- "Fix the bug" → "Write a test that reproduces it, then make it pass."
-
-For multi-step tasks, state a brief plan with a verify step for each item.
-
----
-
-## Third-Party Library Docs
-
-For version-sensitive third-party APIs, prefer official documentation or locally installed package
-types and source. Use context7 when it is already available, but do not block repository work or
-change developer tooling just to enable it.
-
----
-
-## Project Overview
-
-`@polygonlabs/oms-wallet-react-native` is a React Native SDK (Turbo Module) for the OMS platform,
-bridging native iOS (Swift) and Android (Kotlin) SDKs to TypeScript. It exposes wallet auth (email
-OTP, OIDC redirect), transaction signing, balance queries, and session management to React Native
-and Expo apps.
-
-## Repository Structure
-
-- `src/` — TypeScript public API and native module bindings
-- `lib/` — built output (CommonJS, ESM, TypeScript declarations); generated by `yarn prepare`
-- `android/` — Kotlin native module
-- `ios/` — ObjC/Swift native module
-- `examples/sdk-example/` — React Native CLI example app
-- `examples/trails-actions-example/` — Trails demo with redirect auth
-- `examples/expo-example/` — standalone Expo example (not in Yarn workspace; uses `npm`)
-- `compatibility-tests/expo-min/` — build-only fixture pinned to the oldest supported Expo SDK (not
-  in Yarn workspace; uses `npm`)
-- `.changeset/` — release intent and single-root-package Changesets configuration
-- `.github/workflows/` — CI, Changeset enforcement, release, and dependency review
-
-## Tech Stack
-
-- **Language:** TypeScript (React Native Turbo Module; native layers in Kotlin + Objective-C/Swift)
-- **Package manager:** Yarn 4.18.0 (Berry) with workspaces; `examples/expo-example` uses `npm`
-  standalone
-- **Build tool:** `react-native-builder-bob` + Turbo
-- **Linting:** ESLint 9 flat config + Prettier
-- **Node version:** v24.13.0 (see `.nvmrc`)
-
-## Build & Run
-
-```bash
-# Install dependencies
-yarn install
-
-# Build the library
-yarn prepare
-
-# Add release intent for every pull request
-yarn changeset
-
-# Typecheck
-yarn typecheck
-
-# Lint
-yarn lint
-
-# Run SDK example (React Native CLI)
-yarn sdk-example start
-
-# Run Expo example
-yarn expo-example:install
-yarn expo-example
-```
-
-## Testing
-
-See **[TESTING.md](./TESTING.md)** for testing conventions, manual verification checklist, and the
-automated unit tests in `test/`.
-
-## Documentation
-
-`API.md` at the repo root documents the full public TypeScript API for consumers.
+- The exact pins in `compatibility-tests/expo-min` define the supported minimum of Expo, React Native and React.
+  Raising it is its own deliberate pull request. Only patch updates there are routine.
+- `examples/expo-example` tracks the latest Expo. Expo pins `react`, `react-native` and `@babel/core`, so move them
+  with an Expo upgrade (`npx expo install --fix`), not one by one.
+- Don't add pull request gates that require dependencies to be the latest version.
 
 ## Conventions
 
-- Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org),
-  e.g. `feat(auth): add OIDC refresh token support`.
-- Every pull request includes a Changeset. Use `yarn changeset` for consumer-facing changes and
-  `yarn changeset add --empty` for documentation, CI, tooling, or example-only changes.
-- The public API surface is documented in `API.md` — update it whenever `src/index.tsx` exports
-  change.
-- The `lib/` directory is generated; never edit it by hand.
-- `examples/expo-example` is intentionally outside the Yarn workspace (`!examples/expo-example` in
-  `package.json#workspaces`) — install its deps from the repo root with `yarn expo-example:install`.
-- Native builds (Android/iOS) are slow; validate JS-layer changes with `yarn lint && yarn typecheck`
-  first; leave full native builds to CI.
-- Publishing is CI-only through Changesets and npm OIDC staged publishing. An npm maintainer must
-  approve each stage with 2FA. See `PUBLISHING.md`.
-- The npm wrapper version is independent of the native SDK version. Swift and Kotlin dependency
-  pins are independent (currently Kotlin 0.4.0, Swift 0.4.0); `yarn check:native-versions` only
-  requires each to be an exact version. Do not manufacture native releases to match npm-only changes.
-- Yarn rejects registry releases newer than 24 hours except for approved first-party scopes, and
-  blocks third-party lifecycle scripts and Git-hosted dependencies unless explicitly approved.
+- Commit messages and PR titles follow Conventional Commits. Commits must be signed.
+- Every pull request needs a changeset: `yarn changeset` for consumer-facing changes, `yarn changeset add --empty` for
+  docs, CI, tooling or examples.
+- Keep the diff to what was asked.
 
-## CI/CD
+## Also update
 
-- **`ci.yml`** — invokes the complete reusable verification workflow on pull requests.
-- **`verification.yml`** — Yarn verification, package/API gates, Expo autolinking, native Expo
-  builds (minimum and current Expo SDK on Android and iOS), and bare Android and iOS builds.
-- **`changeset-check.yml`** — requires a user-facing or empty Changeset on pull requests.
-- **`quick-checks.yml`** — fast verification on pushes to non-master branches.
-- **`release.yml`** — verifies `master`, opens release pull requests, and stages release candidates
-  through npm OIDC for maintainer approval.
-- **`post-publish-expo-update.yml`** — after npm approval, verifies the published version and opens
-  the standalone Expo example update.
-- **GitHub CodeQL default setup** — GitHub-managed Actions, JavaScript/TypeScript, and Ruby
-  analysis. Kotlin and Swift CodeQL are intentionally omitted to avoid duplicating the required
-  native builds on every pull request.
-- **`claude-code-review-trigger.yml`** and **`claude-trigger.yml`** trigger the Claude review and
-  assistant workflows.
-- **`dependency-review.yml`** — blocks newly introduced vulnerable dependencies.
-
-Pull requests run full CI, including native builds. If the native layer changed, make sure the
-Android and iOS PR checks pass before merging; validate locally when you need faster feedback.
-
-## Supported Versions
-
-- The supported minimum (Expo SDK, React Native, React) is defined by the exact pins in
-  `compatibility-tests/expo-min`. CI builds that fixture and `examples/expo-example` (the current
-  Expo SDK) natively on Android and iOS.
-- The fixture's version lines never move automatically: Dependabot proposes only patch updates for
-  `expo`, `react`, and `react-native` there, grouped in one pull request, which are fine to merge.
-  Changing a version line raises the minimum and is its own deliberate pull request that updates
-  everything in the "Supported minimum" Maintenance Matrix row.
-- `examples/expo-example` tracks the latest Expo SDK through Dependabot and the post-publish Expo
-  update workflow. Dependabot skips minor and major updates of `react`, `@types/react`,
-  `react-native`, and `@babel/core` there, because the Expo SDK pins them; they move with an Expo
-  SDK upgrade (`npx expo install --fix`).
-- Do not add pull request gates that require dependencies to be the latest version.
-- `yarn check:supported-versions` (part of `yarn verify`) fails when the fixture pins, peer ranges,
-  README, or Dependabot rule disagree.
-
-## Common Pitfalls
-
-- Running `yarn` inside `examples/expo-example` will fail — it's not a Yarn workspace member. Use
-  `yarn expo-example:install` from the root to install dependencies, then run Expo example scripts
-  from the root.
-- `yarn prepare` regenerates `lib/` — if builds look stale, run `yarn clean && yarn prepare`.
-- The podspec pulls the Swift SDK's `OMSWallet` product from `0xsequence/swift-sdk` with Swift
-  Package Manager (React Native's `spm_dependency`), and the Android module resolves
-  `io.github.0xsequence:oms-wallet-kotlin-sdk`. Native SDK pins live in the podspec (Swift)
-  and `android/build.gradle` (Kotlin); update whichever dependency is actually changing.
-- Turbo cache can mask failures: if something seems wrong, run with `--force` to skip the cache.
-- Signed commits are required (enforced by branch protection) — configure `git commit -S` locally.
-
-## Maintenance Matrix
-
-| When this changes…                        | Also update…                                              |
-|-------------------------------------------|-----------------------------------------------------------|
-| `src/index.tsx` exports                   | `API.md`, `lib/` (run `yarn prepare`)                     |
-| Native SDK version (Swift / Kotlin)       | `OmsWalletReactNativeSdk.podspec`, `android/build.gradle` |
-| `package.json` scripts or test commands   | `TESTING.md`, `.github/workflows/verification.yml`        |
-| Node version (`.nvmrc`)                   | `turbo.json#globalDependencies`, CI setup action          |
-| Publish/release behavior                  | `PUBLISHING.md`, `.changeset/config.json`, release workflows |
-| Repo structure (new top-level dirs)       | `AGENTS.md` structure section                             |
-| Contributing workflow                     | `CONTRIBUTING.md`, `README.md`                            |
-| Supported minimum (Expo / React Native / React) | `compatibility-tests/expo-min` pins, prebuild template, and `package-lock.json`; `package.json#peerDependencies`; `README.md`; Dependabot ignore rule; new-polygon-docs `wallets/sdk/react-native/quickstart.md`; `0xsequence/kotlin-sdk` Expo compatibility fixture (`compatibility-tests`). Checked by `yarn check:supported-versions`. |
+| When this changes… | Also update… |
+|---|---|
+| Public API | `API.md` (generated), `README.md` |
+| A breaking change | `MIGRATION.md` |
+| Supported minimum | `compatibility-tests/expo-min` pins, prebuild template and lockfile; `package.json#peerDependencies`; `README.md`; the Dependabot ignore rule; `wallets/sdk/react-native/quickstart.md` in new-polygon-docs; the Expo fixture in `0xsequence/kotlin-sdk`. `yarn check:supported-versions` checks the parts in this repo |
+| Scripts or test commands | `TESTING.md`, `.github/workflows/verification.yml` |
+| Release behaviour | `PUBLISHING.md`, `.changeset/config.json`, the release workflow |
